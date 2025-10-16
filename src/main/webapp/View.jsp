@@ -90,7 +90,6 @@
 <%@ page import="com.t2404e.thijakataee.entity.PlayerIndex" %>
 
 <%
-    // Lấy dữ liệu do Servlet set vào request
     List<Player> players = (List<Player>) request.getAttribute("players");
     List<PlayerIndex> playerIndexes = (List<PlayerIndex>) request.getAttribute("playerIndexes");
 %>
@@ -111,19 +110,79 @@
         th { background: #f5f5f5; }
         .actions a, .actions button { margin-right: 6px; }
         .section { border: 1px solid #eee; border-radius: 8px; padding: 16px; }
+        .muted { color:#777; font-style: italic; }
     </style>
 </head>
 <body>
 
-<!-- ================= Player Index ================= -->
+<!-- ============== Player (khớp PlayerServlet: /players) ============== -->
 <div class="section">
-    <h2>Player - Index Information</h2>
+    <h2>Player Information</h2>
 
-    <!-- Form Add PlayerIndex -->
+    <!-- Form Add/Update Player -->
+    <form id="playerForm" method="post" action="<%=request.getContextPath()%>/players">
+        <!-- action mặc định: create; khi bấm Edit sẽ đổi sang update bằng JS -->
+        <input type="hidden" name="action" id="formAction" value="create">
+        <input type="hidden" name="playerId" id="playerId" value="<%= request.getParameter("playerId") == null ? "" : request.getParameter("playerId") %>">
+
+        <input type="text" name="name"     id="name"     placeholder="Player name">
+        <input type="text" name="fullName" id="fullName" placeholder="Full name">
+        <input type="text" name="age"      id="age"      placeholder="Age">
+        <input type="text" name="indexId"  id="indexId"  placeholder="Index ID">
+        <button type="submit">Save</button>
+        <button type="button" id="btnReset">Reset</button>
+    </form>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th><th>Name</th><th>Full Name</th><th>Age</th><th>Index ID</th><th>Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <%
+            if (players != null && !players.isEmpty()) {
+                for (Player p : players) {
+        %>
+        <tr>
+            <td><%= p.getPlayerId() %></td>
+            <td><%= p.getName() %></td>
+            <td><%= p.getFullName() %></td>
+            <td><%= p.getAge() %></td>
+            <td><%= p.getIndexId() %></td>
+            <td class="actions">
+                <!-- EDIT: chỉ fill form và đổi action=update -->
+                <a href="#" class="btn-edit"
+                   data-playerid="<%=p.getPlayerId()%>"
+                   data-name="<%=p.getName()%>"
+                   data-fullname="<%=p.getFullName()%>"
+                   data-age="<%=p.getAge()%>"
+                   data-indexid="<%=p.getIndexId()%>">✏️</a>
+
+                <!-- DELETE: gọi đúng /players với action=delete -->
+                <form method="post" action="<%=request.getContextPath()%>/players" style="display:inline">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="playerId" value="<%=p.getPlayerId()%>">
+                    <button type="submit" onclick="return confirm('Delete this player?')">🗑️</button>
+                </form>
+            </td>
+        </tr>
+        <%
+            }
+        } else {
+        %>
+        <tr><td colspan="6" class="muted">No players yet. Add one above.</td></tr>
+        <% } %>
+        </tbody>
+    </table>
+</div>
+
+<!-- ===== PlayerIndex (chỉ giữ nếu bạn có PlayerIndexServlet map /playerindex) ===== -->
+<div class="section">
+    <h2>Player - Index Information <span class="muted">(requires /playerindex servlet)</span></h2>
+
     <form method="post" action="<%=request.getContextPath()%>/playerindex">
-        <!-- hidden id chỉ dùng khi edit, add thì để rỗng -->
         <input type="hidden" name="id" value="<%= request.getParameter("id") == null ? "" : request.getParameter("id") %>">
-
         <input type="text" name="playerId" placeholder="Player ID">
         <input type="text" name="indexId"  placeholder="Index ID">
         <input type="text" name="value"    placeholder="Value">
@@ -138,7 +197,7 @@
         </thead>
         <tbody>
         <%
-            if (playerIndexes != null) {
+            if (playerIndexes != null && !playerIndexes.isEmpty()) {
                 for (PlayerIndex e : playerIndexes) {
         %>
         <tr>
@@ -153,59 +212,48 @@
             </td>
         </tr>
         <%
-                }
             }
+        } else {
         %>
+        <tr><td colspan="5" class="muted">No player-index rows.</td></tr>
+        <% } %>
         </tbody>
     </table>
 </div>
 
-<!-- ================= Player ================= -->
-<div class="section">
-    <h2>Player Information</h2>
+<script>
+    (function(){
+        var form = document.getElementById('playerForm');
+        var formAction = document.getElementById('formAction');
+        var playerId = document.getElementById('playerId');
+        var name = document.getElementById('name');
+        var fullName = document.getElementById('fullName');
+        var age = document.getElementById('age');
+        var indexId = document.getElementById('indexId');
+        var btnReset = document.getElementById('btnReset');
 
-    <!-- Form Add Player -->
-    <form method="post" action="<%=request.getContextPath()%>/player">
-        <!-- hidden id chỉ dùng khi edit -->
-        <input type="hidden" name="playerId" value="<%= request.getParameter("playerId") == null ? "" : request.getParameter("playerId") %>">
+        function setValue(el, v){ if (el) el.value = v || ''; }
 
-        <input type="text" name="name"     placeholder="Player name">
-        <input type="text" name="fullName" placeholder="Full name">
-        <input type="text" name="age"      placeholder="Age">
-        <input type="text" name="indexId"  placeholder="Index ID">
-        <button type="submit" name="action" value="add">Add</button>
-    </form>
+        Array.prototype.forEach.call(document.querySelectorAll('.btn-edit'), function(btn){
+            btn.addEventListener('click', function(e){
+                e.preventDefault();
+                formAction.value = 'update';
+                setValue(playerId, btn.getAttribute('data-playerid'));
+                setValue(name, btn.getAttribute('data-name'));
+                setValue(fullName, btn.getAttribute('data-fullname'));
+                setValue(age, btn.getAttribute('data-age'));
+                setValue(indexId, btn.getAttribute('data-indexid'));
+                window.scrollTo(0,0);
+            });
+        });
 
-    <table>
-        <thead>
-        <tr>
-            <th>ID</th><th>Name</th><th>Full Name</th><th>Age</th><th>Index ID</th><th>Action</th>
-        </tr>
-        </thead>
-        <tbody>
-        <%
-            if (players != null) {
-                for (Player p : players) {
-        %>
-        <tr>
-            <td><%= p.getPlayerId() %></td>
-            <td><%= p.getName() %></td>
-            <td><%= p.getFullName() %></td>
-            <td><%= p.getAge() %></td>
-            <td><%= p.getIndexId() %></td>
-            <td class="actions">
-                <a href="<%=request.getContextPath()%>/player?action=edit&playerId=<%=p.getPlayerId()%>">✏️</a>
-                <a href="<%=request.getContextPath()%>/player?action=delete&playerId=<%=p.getPlayerId()%>"
-                   onclick="return confirm('Delete this player?')">🗑️</a>
-            </td>
-        </tr>
-        <%
-                }
-            }
-        %>
-        </tbody>
-    </table>
-</div>
+        btnReset.addEventListener('click', function(){
+            formAction.value = 'create';
+            setValue(playerId, '');
+            setValue(name, ''); setValue(fullName, ''); setValue(age, ''); setValue(indexId, '');
+        });
+    })();
+</script>
 
 </body>
 </html>
