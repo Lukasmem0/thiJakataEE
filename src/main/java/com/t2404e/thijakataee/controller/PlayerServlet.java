@@ -33,7 +33,7 @@ public class PlayerServlet extends HttpServlet {
         resp.setCharacterEncoding("UTF-8");
         req.setAttribute("players", playerRepo.findAll());
         req.setAttribute("indexers", indexerRepo.findAll());
-        req.getRequestDispatcher("/index.jsp").forward(req, resp); // hoặc /view.jsp tùy bạn đặt file
+        req.getRequestDispatcher("/View.jsp").forward(req, resp); // hoặc /view.jsp tùy bạn đặt file
     }
 
     @Override
